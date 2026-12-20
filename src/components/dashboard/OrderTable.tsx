@@ -1,5 +1,5 @@
-import React, { useState, useMemo, useEffect } from 'react';
-import { Edit, Trash2, Download, Eye, Hash, Search, X } from 'lucide-react';
+import React, { useState, useMemo } from 'react';
+import { Edit, Trash2, Download, Eye, Hash, Search, X, Lock } from 'lucide-react';
 import { Order } from '../../types';
 import EditOrderModal from './EditOrderModal';
 import { generatePDF } from '../../utils/pdfGenerator';
@@ -32,12 +32,6 @@ const OrderTable: React.FC<OrderTableProps> = ({
   const [selectedStatus, setSelectedStatus] = useState('');
   const [selectedValidation, setSelectedValidation] = useState('');
   const [selectedPayroll, setSelectedPayroll] = useState('');
-  const [currentPage, setCurrentPage] = useState(1);
-  const PAGE_SIZE = 30;
-
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [searchTerm, selectedWorker, selectedMonth, selectedYear, selectedDate, selectedWeek, selectedStatus, selectedValidation, selectedPayroll]);
 
   // Get unique workers for filter dropdown
   const uniqueWorkers = useMemo(() => {
@@ -127,12 +121,6 @@ const OrderTable: React.FC<OrderTableProps> = ({
       return matchesSearch && matchesWorker && matchesDate && matchesExactDate && matchesWeek && matchesStatus && matchesValidation && matchesPayroll;
     });
   }, [orders, searchTerm, selectedWorker, selectedMonth, selectedYear, selectedDate, selectedWeek, selectedStatus, selectedValidation, selectedPayroll]);
-
-  const totalPages = Math.max(1, Math.ceil(filteredOrders.length / PAGE_SIZE));
-  const paginatedOrders = useMemo(() => {
-    const start = (currentPage - 1) * PAGE_SIZE;
-    return filteredOrders.slice(start, start + PAGE_SIZE);
-  }, [filteredOrders, currentPage]);
 
   const handleEdit = (order: Order) => {
     setEditingOrder(order);
@@ -426,7 +414,7 @@ const OrderTable: React.FC<OrderTableProps> = ({
                 </td>
               </tr>
             ) : (
-              paginatedOrders.map((order) => (
+              filteredOrders.map((order, index) => (
                 <tr key={order.id}>
                   <td className="px-4 py-3 text-sm text-gray-900 dark:text-gray-100 border-b dark:border-gray-700">
                     #{order.orderId}
@@ -481,24 +469,33 @@ const OrderTable: React.FC<OrderTableProps> = ({
                       >
                         <Eye className="h-4 w-4" />
                       </button>
-                      {userType === 'agency' && (
-                        <>
-                          <button
-                            onClick={() => handleEdit(order)}
-                            className="text-indigo-600 hover:text-indigo-900 p-1 rounded hover:bg-indigo-50 dark:text-indigo-400 dark:hover:text-indigo-300 dark:hover:bg-indigo-900/40"
-                            title="Edit Order"
-                          >
-                            <Edit className="h-4 w-4" />
-                          </button>
-                          <button
-                            onClick={() => handleDelete(order.id)}
-                            className="text-red-600 hover:text-red-900 p-1 rounded hover:bg-red-50 dark:text-red-400 dark:hover:text-red-300 dark:hover:bg-red-900/40"
-                            title="Delete Order"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
-                        </>
-                      )}
+                      <button
+                        onClick={() => handleEdit(order)}
+                        disabled={userType === 'worker' && order.validationStatus === 'Valid'}
+                        className={`text-indigo-600 hover:text-indigo-900 p-1 rounded hover:bg-indigo-50 dark:text-indigo-400 dark:hover:text-indigo-300 dark:hover:bg-indigo-900/40 ${
+                          userType === 'worker' && order.validationStatus === 'Valid'
+                            ? 'opacity-40 cursor-not-allowed hover:bg-transparent'
+                            : ''
+                        }`}
+                        title={
+                          userType === 'worker' && order.validationStatus === 'Valid'
+                            ? 'Order sudah tervalidasi (Valid) dan tidak bisa diedit lagi'
+                            : 'Edit Order'
+                        }
+                      >
+                        {userType === 'worker' && order.validationStatus === 'Valid' ? (
+                          <Lock className="h-4 w-4" />
+                        ) : (
+                          <Edit className="h-4 w-4" />
+                        )}
+                      </button>
+                      <button
+                        onClick={() => handleDelete(order.id)}
+                        className="text-red-600 hover:text-red-900 p-1 rounded hover:bg-red-50 dark:text-red-400 dark:hover:text-red-300 dark:hover:bg-red-900/40"
+                        title="Delete Order"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
                     </div>
                   </td>
                 </tr>
@@ -506,56 +503,6 @@ const OrderTable: React.FC<OrderTableProps> = ({
             )}
           </tbody>
         </table>
-      </div>
-
-      {/* Pagination */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
-        <div className="text-sm text-gray-600 dark:text-gray-400">
-          Showing {filteredOrders.length === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1}–
-          {Math.min(currentPage * PAGE_SIZE, filteredOrders.length)} of {filteredOrders.length} orders
-        </div>
-        {totalPages > 1 && (
-          <div className="flex items-center gap-1">
-            <button
-              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-              disabled={currentPage === 1}
-              className="px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-200 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-gray-50 dark:hover:bg-gray-700"
-            >
-              Prev
-            </button>
-            {Array.from({ length: totalPages }, (_, i) => i + 1)
-              .filter(
-                (page) =>
-                  page === 1 ||
-                  page === totalPages ||
-                  Math.abs(page - currentPage) <= 1
-              )
-              .map((page, idx, arr) => (
-                <React.Fragment key={page}>
-                  {idx > 0 && arr[idx - 1] !== page - 1 && (
-                    <span className="px-1 text-gray-400">…</span>
-                  )}
-                  <button
-                    onClick={() => setCurrentPage(page)}
-                    className={`px-3 py-1.5 text-sm rounded-lg ${
-                      page === currentPage
-                        ? 'bg-blue-600 text-white'
-                        : 'border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700'
-                    }`}
-                  >
-                    {page}
-                  </button>
-                </React.Fragment>
-              ))}
-            <button
-              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-              disabled={currentPage === totalPages}
-              className="px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-200 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-gray-50 dark:hover:bg-gray-700"
-            >
-              Next
-            </button>
-          </div>
-        )}
       </div>
 
       {/* Edit Modal */}

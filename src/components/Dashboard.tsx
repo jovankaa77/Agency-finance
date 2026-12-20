@@ -363,14 +363,12 @@ const Dashboard: React.FC = () => {
                       : "Track and manage your orders"}
                   </p>
                 </div>
-                {isAgency && (
                 <button
                   onClick={() => setIsFormOpen(true)}
                   className="inline-flex items-center px-4 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-medium rounded-lg hover:from-blue-700 hover:to-indigo-700 transition-all duration-200 shadow-md hover:shadow-lg"
                 >
                   + Add New Order
                 </button>
-                )}
               </div>
             </div>
 
