@@ -11,6 +11,10 @@ const PayrollSystem: React.FC<PayrollSystemProps> = ({ orders, onMarkPaid }) => 
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [processing, setProcessing] = useState(false);
   const [workerFilter, setWorkerFilter] = useState("");
+  const [periodType, setPeriodType] = useState<"weekly" | "monthly" | "yearly">("monthly");
+  const [selectedPeriodYear, setSelectedPeriodYear] = useState(new Date().getFullYear());
+  const [selectedPeriodMonth, setSelectedPeriodMonth] = useState(new Date().getMonth() + 1);
+  const [selectedPeriodWeek, setSelectedPeriodWeek] = useState(1);
 
   // Only orders with status Success and validation Valid can be payed
   const eligibleOrders = useMemo(
@@ -40,6 +44,54 @@ const PayrollSystem: React.FC<PayrollSystemProps> = ({ orders, onMarkPaid }) => 
         )
       ).sort(),
     [eligibleOrders]
+  );
+
+  const periodYears = Array.from({ length: 26 }, (_, i) => 2020 + i);
+  const periodMonths = [
+    { value: 1, label: "January" },
+    { value: 2, label: "February" },
+    { value: 3, label: "March" },
+    { value: 4, label: "April" },
+    { value: 5, label: "May" },
+    { value: 6, label: "June" },
+    { value: 7, label: "July" },
+    { value: 8, label: "August" },
+    { value: 9, label: "September" },
+    { value: 10, label: "October" },
+    { value: 11, label: "November" },
+    { value: 12, label: "December" },
+  ];
+
+  const matchesPeriod = (order: Order): boolean => {
+    const orderDate = new Date(order.orderDate);
+    if (orderDate.getFullYear() !== selectedPeriodYear) return false;
+    if (periodType === "yearly") return true;
+    if (orderDate.getMonth() + 1 !== selectedPeriodMonth) return false;
+    if (periodType === "monthly") return true;
+    const day = orderDate.getDate();
+    const weekStart = (selectedPeriodWeek - 1) * 7 + 1;
+    const weekEnd = weekStart + 6;
+    const daysInMonth = new Date(
+      selectedPeriodYear,
+      selectedPeriodMonth,
+      0
+    ).getDate();
+    return (
+      day >= weekStart &&
+      (selectedPeriodWeek === 5 ? day <= daysInMonth : day <= weekEnd)
+    );
+  };
+
+  const periodFilteredOrders = useMemo(
+    () =>
+      filteredOrders.filter(
+        (order) => matchesPeriod(order) && order.payrollStatus === "Done"
+      ),
+    [filteredOrders, periodType, selectedPeriodYear, selectedPeriodMonth, selectedPeriodWeek]
+  );
+  const paidTotal = periodFilteredOrders.reduce(
+    (sum, order) => sum + order.totalAmount,
+    0
   );
 
   const selectedOrders = filteredOrders.filter((o) =>
@@ -174,6 +226,78 @@ const PayrollSystem: React.FC<PayrollSystemProps> = ({ orders, onMarkPaid }) => 
             </div>
           </div>
         )}
+      </div>
+
+      {/* Period Filters + Paid Total */}
+      <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-6">
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
+              Period:
+            </label>
+            <select
+              value={periodType}
+              onChange={(e) =>
+                setPeriodType(e.target.value as "weekly" | "monthly" | "yearly")
+              }
+              className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+            >
+              <option value="weekly">Weekly</option>
+              <option value="monthly">Monthly</option>
+              <option value="yearly">Yearly</option>
+            </select>
+            {periodType !== "yearly" && (
+              <select
+                value={selectedPeriodMonth}
+                onChange={(e) => setSelectedPeriodMonth(parseInt(e.target.value))}
+                className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+              >
+                {periodMonths.map((month) => (
+                  <option key={month.value} value={month.value}>
+                    {month.label}
+                  </option>
+                ))}
+              </select>
+            )}
+            {periodType === "weekly" && (
+              <select
+                value={selectedPeriodWeek}
+                onChange={(e) => setSelectedPeriodWeek(parseInt(e.target.value))}
+                className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+              >
+                {[1, 2, 3, 4, 5].map((week) => (
+                  <option key={week} value={week}>
+                    Week {week}
+                  </option>
+                ))}
+              </select>
+            )}
+            <select
+              value={selectedPeriodYear}
+              onChange={(e) => setSelectedPeriodYear(parseInt(e.target.value))}
+              className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+            >
+              {periodYears.map((year) => (
+                <option key={year} value={year}>
+                  {year}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="text-right">
+            <div className="text-sm text-gray-500 dark:text-gray-400">
+              Total payed ({periodType === "weekly" ? `Week ${selectedPeriodWeek}, ` : ""}
+              {periodType !== "yearly" ? `${periodMonths[selectedPeriodMonth - 1].label}, ` : ""}
+              {selectedPeriodYear})
+            </div>
+            <div className="text-2xl font-bold text-green-600 dark:text-green-400">
+              {formatCurrency(paidTotal)}
+            </div>
+            <div className="text-xs text-gray-400 dark:text-gray-500">
+              {periodFilteredOrders.length} order(s) with payroll status Done
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* Table */}
