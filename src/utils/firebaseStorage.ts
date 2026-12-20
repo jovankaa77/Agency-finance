@@ -419,6 +419,22 @@ export const firebaseStorage = {
     }
   },
 
+  async markOrdersPayed(orderIds: string[], payrollDate: string): Promise<boolean> {
+    try {
+      const updates = orderIds.map((orderId) =>
+        updateDoc(doc(db, 'orders', orderId), {
+          payrollStatus: 'Done' as const,
+          payrollDate,
+        })
+      );
+      await Promise.all(updates);
+      return true;
+    } catch (error) {
+      console.error('Error marking orders as payed:', error);
+      return false;
+    }
+  },
+
   async updateWorker(workerId: string, updatedWorker: Partial<Worker>): Promise<boolean> {
     try {
       const workerRef = doc(db, 'workers', workerId);

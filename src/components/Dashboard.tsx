@@ -23,6 +23,7 @@ import ProfitExpenseAnalysis from "./dashboard/ProfitExpenseAnalysis";
 import Header from "./dashboard/Header";
 import MessagingSystem from "./dashboard/MessagingSystem";
 import WorkerManagement from "./dashboard/WorkerManagement";
+import PayrollSystem from "./dashboard/PayrollSystem";
 
 const Dashboard: React.FC = () => {
   const { currentAgency, currentWorker, userType } = useAuth();
@@ -32,7 +33,7 @@ const Dashboard: React.FC = () => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<
-    "orders" | "workers" | "expenses" | "analysis" | "messages"
+    "orders" | "workers" | "expenses" | "analysis" | "messages" | "payroll"
   >("orders");
   const [loading, setLoading] = useState(true);
 
@@ -136,6 +137,15 @@ const Dashboard: React.FC = () => {
       await loadOrders();
     } catch (error) {
       console.error("Error updating order:", error);
+    }
+  };
+
+  const handlePayroll = async (orderIds: string[], payrollDate: string) => {
+    try {
+      await firebaseStorage.markOrdersPayed(orderIds, payrollDate);
+      await loadOrders();
+    } catch (error) {
+      console.error("Error processing payroll:", error);
     }
   };
 
@@ -279,6 +289,16 @@ const Dashboard: React.FC = () => {
                     Expense Analysis
                   </button>
                   <button
+                    onClick={() => setActiveTab("payroll")}
+                    className={`py-2 px-1 border-b-2 font-medium text-sm ${
+                      activeTab === "payroll"
+                        ? "border-blue-500 text-blue-600 dark:text-blue-400"
+                        : "border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:border-gray-300 dark:hover:border-gray-600"
+                    }`}
+                  >
+                    Payroll (Gajian)
+                  </button>
+                  <button
                     onClick={() => setActiveTab("analysis")}
                     className={`py-2 px-1 border-b-2 font-medium text-sm ${
                       activeTab === "analysis"
@@ -360,6 +380,11 @@ const Dashboard: React.FC = () => {
               userType={userType || "agency"}
             />
           </div>
+        )}
+
+        {/* Payroll Tab */}
+        {isAgency && activeTab === "payroll" && (
+          <PayrollSystem orders={orders} onMarkPaid={handlePayroll} />
         )}
 
         {/* Worker Management Tab */}

@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Edit, Trash2, Download, Eye, Hash, Search, Filter, X } from 'lucide-react';
+import { Edit, Trash2, Download, Eye, Hash, Search, X, Lock } from 'lucide-react';
 import { Order } from '../../types';
 import EditOrderModal from './EditOrderModal';
 import { generatePDF } from '../../utils/pdfGenerator';
@@ -27,6 +27,8 @@ const OrderTable: React.FC<OrderTableProps> = ({
   const [selectedWorker, setSelectedWorker] = useState('');
   const [selectedMonth, setSelectedMonth] = useState('');
   const [selectedYear, setSelectedYear] = useState('');
+  const [selectedDate, setSelectedDate] = useState('');
+  const [selectedWeek, setSelectedWeek] = useState('');
 
   // Get unique workers for filter dropdown
   const uniqueWorkers = useMemo(() => {
@@ -83,9 +85,29 @@ const OrderTable: React.FC<OrderTableProps> = ({
                      (!selectedYear || orderYear === selectedYear);
       }
 
-      return matchesSearch && matchesWorker && matchesDate;
+      // Exact date filter
+      const matchesExactDate = !selectedDate || order.orderDate === selectedDate;
+
+      // Weekly filter (within the selected month/year)
+      let matchesWeek = true;
+      if (selectedWeek && selectedMonth && selectedYear) {
+        const orderDate = new Date(order.orderDate);
+        const day = orderDate.getDate();
+        const weekStart = (parseInt(selectedWeek) - 1) * 7 + 1;
+        const weekEnd = weekStart + 6;
+        const daysInMonth = new Date(
+          parseInt(selectedYear),
+          parseInt(selectedMonth),
+          0
+        ).getDate();
+        matchesWeek =
+          day >= weekStart &&
+          (selectedWeek === '5' ? day <= daysInMonth : day <= weekEnd);
+      }
+
+      return matchesSearch && matchesWorker && matchesDate && matchesExactDate && matchesWeek;
     });
-  }, [orders, searchTerm, selectedWorker, selectedMonth, selectedYear]);
+  }, [orders, searchTerm, selectedWorker, selectedMonth, selectedYear, selectedDate, selectedWeek]);
 
   const handleEdit = (order: Order) => {
     setEditingOrder(order);
@@ -116,6 +138,8 @@ const OrderTable: React.FC<OrderTableProps> = ({
     setSelectedWorker('');
     setSelectedMonth('');
     setSelectedYear('');
+    setSelectedDate('');
+    setSelectedWeek('');
   };
 
   const getStatusBadge = (status: string) => {
@@ -127,6 +151,13 @@ const OrderTable: React.FC<OrderTableProps> = ({
       default:
         return <span className="px-2 py-1 bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300 rounded-full text-xs">{status}</span>;
     }
+  };
+
+  const getPayrollBadge = (payrollStatus?: 'Pending' | 'Done') => {
+    if (payrollStatus === 'Done') {
+      return <span className="px-2 py-1 bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300 rounded-full text-xs">Done</span>;
+    }
+    return <span className="px-2 py-1 bg-yellow-100 text-yellow-800 dark:bg-yellow-900/40 dark:text-yellow-300 rounded-full text-xs">Pending</span>;
   };
 
   const getValidationBadge = (validationStatus: string) => {
@@ -163,7 +194,7 @@ const OrderTable: React.FC<OrderTableProps> = ({
     <div className="space-y-4">
       {/* Search and Filter Bar */}
       <div className="bg-gray-50 dark:bg-gray-700/50 p-4 rounded-lg border dark:border-gray-700">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 mb-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-4 mb-4">
           {/* Search Input */}
           <div className="lg:col-span-2">
             <div className="relative">
@@ -193,6 +224,31 @@ const OrderTable: React.FC<OrderTableProps> = ({
               </select>
             </div>
           )}
+
+          {/* Exact Date Filter */}
+          <div>
+            <input
+              type="date"
+              value={selectedDate}
+              onChange={(e) => setSelectedDate(e.target.value)}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100"
+              title="Filter by exact date"
+            />
+          </div>
+
+          {/* Week Filter */}
+          <div>
+            <select
+              value={selectedWeek}
+              onChange={(e) => setSelectedWeek(e.target.value)}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100"
+            >
+              <option value="">All Weeks</option>
+              {[1, 2, 3, 4, 5].map(week => (
+                <option key={week} value={week.toString()}>Week {week}</option>
+              ))}
+            </select>
+          </div>
 
           {/* Month Filter */}
           <div>
@@ -281,6 +337,9 @@ const OrderTable: React.FC<OrderTableProps> = ({
               <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase border-b dark:border-gray-700">
                 Validation
               </th>
+              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase border-b dark:border-gray-700">
+                Payroll
+              </th>
               {userType === 'agency' && (
                 <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase border-b dark:border-gray-700">
                   Worker
@@ -294,7 +353,7 @@ const OrderTable: React.FC<OrderTableProps> = ({
           <tbody>
             {filteredOrders.length === 0 ? (
               <tr>
-                <td colSpan={userType === 'agency' ? 10 : 9} className="px-4 py-8 text-center text-gray-500 dark:text-gray-400">
+                <td colSpan={userType === 'agency' ? 11 : 10} className="px-4 py-8 text-center text-gray-500 dark:text-gray-400">
                   No orders found matching your filters
                 </td>
               </tr>
@@ -334,6 +393,9 @@ const OrderTable: React.FC<OrderTableProps> = ({
                   <td className="px-4 py-3 text-sm border-b dark:border-gray-700">
                     {getValidationBadge(order.validationStatus)}
                   </td>
+                  <td className="px-4 py-3 text-sm border-b dark:border-gray-700">
+                    {getPayrollBadge(order.payrollStatus)}
+                  </td>
                   {userType === 'agency' && (
                     <td className="px-4 py-3 text-sm text-gray-900 dark:text-gray-100 border-b dark:border-gray-700">
                       {order.workerName || 'by agency'}
@@ -350,10 +412,23 @@ const OrderTable: React.FC<OrderTableProps> = ({
                       </button>
                       <button
                         onClick={() => handleEdit(order)}
-                        className="text-indigo-600 hover:text-indigo-900 p-1 rounded hover:bg-indigo-50 dark:text-indigo-400 dark:hover:text-indigo-300 dark:hover:bg-indigo-900/40"
-                        title="Edit Order"
+                        disabled={userType === 'worker' && order.validationStatus === 'Valid'}
+                        className={`text-indigo-600 hover:text-indigo-900 p-1 rounded hover:bg-indigo-50 dark:text-indigo-400 dark:hover:text-indigo-300 dark:hover:bg-indigo-900/40 ${
+                          userType === 'worker' && order.validationStatus === 'Valid'
+                            ? 'opacity-40 cursor-not-allowed hover:bg-transparent'
+                            : ''
+                        }`}
+                        title={
+                          userType === 'worker' && order.validationStatus === 'Valid'
+                            ? 'Order sudah tervalidasi (Valid) dan tidak bisa diedit lagi'
+                            : 'Edit Order'
+                        }
                       >
-                        <Edit className="h-4 w-4" />
+                        {userType === 'worker' && order.validationStatus === 'Valid' ? (
+                          <Lock className="h-4 w-4" />
+                        ) : (
+                          <Edit className="h-4 w-4" />
+                        )}
                       </button>
                       <button
                         onClick={() => handleDelete(order.id)}

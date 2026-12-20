@@ -45,6 +45,8 @@ const EditOrderModal: React.FC<EditOrderModalProps> = ({
       id: Date.now().toString(),
       amount: 0,
       label: `DP ${downPayments.length + 1}`,
+      date: "",
+      time: "",
     };
     setDownPayments([...downPayments, newDP]);
   };
@@ -57,13 +59,13 @@ const EditOrderModal: React.FC<EditOrderModalProps> = ({
 
   const updateDownPayment = (
     id: string,
-    field: "percentage" | "amount",
-    value: number
+    field: "amount" | "date" | "time",
+    value: number | string
   ) => {
     setDownPayments((prev) =>
       prev.map((dp) => {
         if (dp.id === id) {
-          return { ...dp, amount: value };
+          return { ...dp, [field]: value };
         }
         return dp;
       })
@@ -240,6 +242,30 @@ const EditOrderModal: React.FC<EditOrderModalProps> = ({
                       )
                     }
                     className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm dark:bg-gray-700 dark:text-gray-100 dark:placeholder-gray-400"
+                  />
+                </div>
+
+                <div className="w-36">
+                  <input
+                    type="date"
+                    value={dp.date || ""}
+                    onChange={(e) =>
+                      updateDownPayment(dp.id, "date", e.target.value)
+                    }
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm dark:bg-gray-700 dark:text-gray-100"
+                    title="DP date"
+                  />
+                </div>
+
+                <div className="w-28">
+                  <input
+                    type="time"
+                    value={dp.time || ""}
+                    onChange={(e) =>
+                      updateDownPayment(dp.id, "time", e.target.value)
+                    }
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm dark:bg-gray-700 dark:text-gray-100"
+                    title="DP time"
                   />
                 </div>
 

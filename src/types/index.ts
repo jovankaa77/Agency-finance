@@ -17,6 +17,8 @@ export interface DownPayment {
   id: string;
   amount?: number;
   label: string;
+  date?: string;
+  time?: string;
 }
 
 export interface Expense {
@@ -45,6 +47,8 @@ export interface Order {
   baseAmount: number;
   status: 'Proses' | 'Success';
   validationStatus: 'Valid' | 'Non Valid' | 'Pending';
+  payrollStatus?: 'Pending' | 'Done';
+  payrollDate?: string;
   totalAmount: number;
   createdAt: Date;
 }

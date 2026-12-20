@@ -12,6 +12,7 @@ import {
   PieChart,
   Pie,
   Cell,
+  Legend,
 } from "recharts";
 import {
   Calendar,
@@ -181,14 +182,17 @@ const ProfitExpenseAnalysis: React.FC<ProfitExpenseAnalysisProps> = ({
   );
   const totalProfit = totalRevenue - totalExpenses;
 
-  // Pie chart data
+  // Pie chart data (zero-value slices are dropped so the pie always renders)
   const pieData =
     userType === "agency" && !selectedWorker
       ? [
           { name: "Revenue", value: totalRevenue, color: "#10b981" },
           { name: "Expenses", value: totalExpenses, color: "#ef4444" },
-        ]
-      : [{ name: "Revenue", value: totalRevenue, color: "#10b981" }];
+        ].filter((d) => d.value > 0)
+      : [{ name: "Revenue", value: totalRevenue, color: "#10b981" }].filter(
+          (d) => d.value > 0
+        );
+  const pieHasData = pieData.length > 0;
 
   const summaryCards =
     userType === "agency"
@@ -429,6 +433,13 @@ const ProfitExpenseAnalysis: React.FC<ProfitExpenseAnalysisProps> = ({
         </div>
 
         <div className="h-96">
+          {viewType === "pie" && !pieHasData ? (
+            <div className="h-full flex items-center justify-center">
+              <p className="text-gray-500 dark:text-gray-400">
+                No data for the selected period
+              </p>
+            </div>
+          ) : (
           <ResponsiveContainer width="100%" height="100%">
             {viewType === "pie" ? (
               <PieChart>
@@ -436,14 +447,18 @@ const ProfitExpenseAnalysis: React.FC<ProfitExpenseAnalysisProps> = ({
                   data={pieData}
                   cx="50%"
                   cy="50%"
-                  labelLine={false}
-                  label={({ name, value }) =>
-                    `${name}: ${formatCurrency(value)}`
-                  }
-                  outerRadius={120}
+                  labelLine={true}
+                  label={({
+                    name,
+                    percent,
+                  }: {
+                    name: string;
+                    percent?: number;
+                  }) => `${name} (${Math.round((percent || 0) * 100)}%)`}
+                  outerRadius={100}
                   fill="#8884d8"
                   dataKey="value"
-                  style={{ fill: chartTheme.tooltipText }}
+                  minAngle={5}
                 >
                   {pieData.map((entry, index) => (
                     <Cell key={`cell-${index}`} fill={entry.color} />
@@ -458,6 +473,13 @@ const ProfitExpenseAnalysis: React.FC<ProfitExpenseAnalysisProps> = ({
                     boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.1)",
                     color: chartTheme.tooltipText,
                   }}
+                />
+                <Legend
+                  verticalAlign="bottom"
+                  height={36}
+                  formatter={(value: string) => (
+                    <span style={{ color: chartTheme.tooltipText }}>{value}</span>
+                  )}
                 />
               </PieChart>
             ) : viewType === "bar" ? (
@@ -572,6 +594,7 @@ const ProfitExpenseAnalysis: React.FC<ProfitExpenseAnalysisProps> = ({
               </LineChart>
             )}
           </ResponsiveContainer>
+          )}
         </div>
       </div>
 
