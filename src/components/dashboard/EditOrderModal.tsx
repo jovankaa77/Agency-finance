@@ -85,6 +85,12 @@ const EditOrderModal: React.FC<EditOrderModalProps> = ({
       return;
     }
 
+    const missingDP = downPayments.find((dp) => !dp.date || !dp.time);
+    if (missingDP) {
+      alert("Tanggal dan jam wajib diisi untuk setiap DP, termasuk DP tambahan");
+      return;
+    }
+
     const totalDPAmount = downPayments.reduce(
       (sum, dp) => sum + (dp.amount || 0),
       0
@@ -248,6 +254,7 @@ const EditOrderModal: React.FC<EditOrderModalProps> = ({
                 <div className="w-36">
                   <input
                     type="date"
+                    required
                     value={dp.date || ""}
                     onChange={(e) =>
                       updateDownPayment(dp.id, "date", e.target.value)
@@ -260,6 +267,7 @@ const EditOrderModal: React.FC<EditOrderModalProps> = ({
                 <div className="w-28">
                   <input
                     type="time"
+                    required
                     value={dp.time || ""}
                     onChange={(e) =>
                       updateDownPayment(dp.id, "time", e.target.value)

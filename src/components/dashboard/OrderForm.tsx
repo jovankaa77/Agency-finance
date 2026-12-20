@@ -89,6 +89,12 @@ const OrderForm: React.FC<OrderFormProps> = ({
       return;
     }
 
+    const missingDP = downPayments.find((dp) => !dp.date || !dp.time);
+    if (missingDP) {
+      alert("Tanggal dan jam wajib diisi untuk setiap DP");
+      return;
+    }
+
     // Get next order ID
     const orderId = await firebaseStorage.getNextOrderId(agencyId);
 
@@ -234,6 +240,7 @@ const OrderForm: React.FC<OrderFormProps> = ({
                 <div className="w-36">
                   <input
                     type="date"
+                    required
                     value={dp.date || ""}
                     onChange={(e) =>
                       updateDownPayment(dp.id, "date", e.target.value)
@@ -246,6 +253,7 @@ const OrderForm: React.FC<OrderFormProps> = ({
                 <div className="w-28">
                   <input
                     type="time"
+                    required
                     value={dp.time || ""}
                     onChange={(e) =>
                       updateDownPayment(dp.id, "time", e.target.value)

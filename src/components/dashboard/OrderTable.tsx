@@ -29,6 +29,9 @@ const OrderTable: React.FC<OrderTableProps> = ({
   const [selectedYear, setSelectedYear] = useState('');
   const [selectedDate, setSelectedDate] = useState('');
   const [selectedWeek, setSelectedWeek] = useState('');
+  const [selectedStatus, setSelectedStatus] = useState('');
+  const [selectedValidation, setSelectedValidation] = useState('');
+  const [selectedPayroll, setSelectedPayroll] = useState('');
 
   // Get unique workers for filter dropdown
   const uniqueWorkers = useMemo(() => {
@@ -105,9 +108,19 @@ const OrderTable: React.FC<OrderTableProps> = ({
           (selectedWeek === '5' ? day <= daysInMonth : day <= weekEnd);
       }
 
-      return matchesSearch && matchesWorker && matchesDate && matchesExactDate && matchesWeek;
+      // Status filter
+      const matchesStatus = !selectedStatus || order.status === selectedStatus;
+
+      // Validation filter
+      const matchesValidation = !selectedValidation || order.validationStatus === selectedValidation;
+
+      // Payroll filter
+      const orderPayroll = order.payrollStatus || 'Pending';
+      const matchesPayroll = !selectedPayroll || orderPayroll === selectedPayroll;
+
+      return matchesSearch && matchesWorker && matchesDate && matchesExactDate && matchesWeek && matchesStatus && matchesValidation && matchesPayroll;
     });
-  }, [orders, searchTerm, selectedWorker, selectedMonth, selectedYear, selectedDate, selectedWeek]);
+  }, [orders, searchTerm, selectedWorker, selectedMonth, selectedYear, selectedDate, selectedWeek, selectedStatus, selectedValidation, selectedPayroll]);
 
   const handleEdit = (order: Order) => {
     setEditingOrder(order);
@@ -140,6 +153,9 @@ const OrderTable: React.FC<OrderTableProps> = ({
     setSelectedYear('');
     setSelectedDate('');
     setSelectedWeek('');
+    setSelectedStatus('');
+    setSelectedValidation('');
+    setSelectedPayroll('');
   };
 
   const getStatusBadge = (status: string) => {
@@ -194,7 +210,7 @@ const OrderTable: React.FC<OrderTableProps> = ({
     <div className="space-y-4">
       {/* Search and Filter Bar */}
       <div className="bg-gray-50 dark:bg-gray-700/50 p-4 rounded-lg border dark:border-gray-700">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-4 mb-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-8 gap-4 mb-4">
           {/* Search Input */}
           <div className="lg:col-span-2">
             <div className="relative">
@@ -247,6 +263,46 @@ const OrderTable: React.FC<OrderTableProps> = ({
               {[1, 2, 3, 4, 5].map(week => (
                 <option key={week} value={week.toString()}>Week {week}</option>
               ))}
+            </select>
+          </div>
+
+          {/* Status Filter */}
+          <div>
+            <select
+              value={selectedStatus}
+              onChange={(e) => setSelectedStatus(e.target.value)}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100"
+            >
+              <option value="">All Status</option>
+              <option value="Proses">Proses</option>
+              <option value="Success">Success</option>
+            </select>
+          </div>
+
+          {/* Validation Filter */}
+          <div>
+            <select
+              value={selectedValidation}
+              onChange={(e) => setSelectedValidation(e.target.value)}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100"
+            >
+              <option value="">All Validation</option>
+              <option value="Valid">Valid</option>
+              <option value="Non Valid">Non Valid</option>
+              <option value="Pending">Pending</option>
+            </select>
+          </div>
+
+          {/* Payroll Filter */}
+          <div>
+            <select
+              value={selectedPayroll}
+              onChange={(e) => setSelectedPayroll(e.target.value)}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100"
+            >
+              <option value="">All Payroll</option>
+              <option value="Pending">Pending</option>
+              <option value="Done">Done</option>
             </select>
           </div>
 
@@ -380,9 +436,12 @@ const OrderTable: React.FC<OrderTableProps> = ({
                   </td>
                   <td className="px-4 py-3 text-sm text-gray-900 dark:text-gray-100 border-b dark:border-gray-700">
                     <div className="space-y-1">
-                      {order.downPayments.map((dp, dpIndex) => (
+                      {order.downPayments.map((dp) => (
                         <div key={dp.id} className="text-xs">
                           <span className="font-medium">{dp.label}:</span> {formatCurrency(dp.amount || 0)}
+                          {(dp.date || dp.time) && (
+                            <span className="text-gray-500 dark:text-gray-400"> — {dp.date ? formatDate(dp.date) : ''}{dp.time ? ` ${dp.time}` : ''}</span>
+                          )}
                         </div>
                       ))}
                     </div>
@@ -539,9 +598,16 @@ const OrderTable: React.FC<OrderTableProps> = ({
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-3">Down Payments</label>
                 <div className="space-y-2">
-                  {viewingOrder.downPayments.map((dp, index) => (
+                  {viewingOrder.downPayments.map((dp) => (
                     <div key={dp.id} className="flex justify-between items-center p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
-                      <span className="text-sm font-medium text-gray-700 dark:text-gray-200">{dp.label}</span>
+                      <div>
+                        <span className="text-sm font-medium text-gray-700 dark:text-gray-200">{dp.label}</span>
+                        {(dp.date || dp.time) && (
+                          <div className="text-xs text-gray-500 dark:text-gray-400">
+                            {dp.date ? formatDate(dp.date) : ''}{dp.time ? ` — ${dp.time}` : ''}
+                          </div>
+                        )}
+                      </div>
                       <span className="text-sm font-semibold text-gray-900 dark:text-gray-100">
                         {formatCurrency(dp.amount || 0)}
                       </span>

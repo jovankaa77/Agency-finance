@@ -12,17 +12,17 @@
 ## Visual design & UX direction
 
 - Dashboard-style layout with tabs (e.g., Payroll as a separate tab in agency dashboard) and an order management table per role.
-- Order table uses filters (date, week 1–5 combined with month/year) and a Payroll status column (Pending/Done).
-- Pie chart patterns to keep: filter out zero-value entries, show percentage labels + legend below, and an empty state ("No data") when the selected period has no data — avoid zero values breaking the chart.
+- Order table filters: date, week 1–5 combined with month/year, plus **status** (Proses/Success), **validation** (Valid/Non Valid/Pending), and **payroll** (Pending/Done) dropdowns; Payroll tab adds a **worker** dropdown filter.
+- Pie chart patterns to keep: filter out zero-value entries, percentage labels + legend below, "No data" empty state per period — avoid zero values breaking the chart.
 - Edit action for locked (validated) orders renders as a disabled lock icon to signal read-only state.
 
 ## Decisions, constraints & rationale
 
-- Each DP stores its own **date and time** fields (form add + edit modal + detail).
-- Orders with `validationStatus: "Valid"` are **edit-locked for workers** (edit button disabled); admin/agency retain edit rights.
-- Order management tables (agency and worker) support **exact-date filter** and **weekly filter (week 1–5)**, combinable with month/year filters.
-- Payroll feature (agency only): lists orders with status **Success** AND validation **Valid** only; multi-select (incl. Select All) auto-sums selected amounts; "Process Payroll" marks orders as paid.
-- Payroll status column: **Pending** (not paid) / **Done** (paid); legacy orders without the field default to Pending — no migration needed.
+- Each DP has **required date and time** fields; orders cannot be saved (add or edit) if any DP date/time is empty — validation applies to added DPs during edit too.
+- DP date/time is displayed in the order table (under each DP amount) and in the Order Details popup.
+- Orders with `validationStatus: "Valid"` are **edit-locked for workers**; admin/agency retain edit rights.
+- Payroll feature (agency only): lists orders with status **Success** AND validation **Valid**; multi-select (incl. Select All) auto-sums amounts; "Process Payroll" marks orders paid. Select All / header checkboxes respect the active worker filter, enabling per-worker payroll processing.
+- Payroll status column: **Pending** / **Done**; legacy orders without the field default to Pending — no migration needed.
 - Payroll changes write directly to Firebase.
 
 ## Open questions & assumptions

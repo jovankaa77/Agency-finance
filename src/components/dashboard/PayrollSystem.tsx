@@ -10,6 +10,7 @@ interface PayrollSystemProps {
 const PayrollSystem: React.FC<PayrollSystemProps> = ({ orders, onMarkPaid }) => {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [processing, setProcessing] = useState(false);
+  const [workerFilter, setWorkerFilter] = useState("");
 
   // Only orders with status Success and validation Valid can be payed
   const eligibleOrders = useMemo(
@@ -21,7 +22,27 @@ const PayrollSystem: React.FC<PayrollSystemProps> = ({ orders, onMarkPaid }) => 
     [orders]
   );
 
-  const selectedOrders = eligibleOrders.filter((o) =>
+  const filteredOrders = useMemo(
+    () =>
+      workerFilter
+        ? eligibleOrders.filter((order) => order.workerName === workerFilter)
+        : eligibleOrders,
+    [eligibleOrders, workerFilter]
+  );
+
+  const uniqueWorkers = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          eligibleOrders
+            .map((order) => order.workerName)
+            .filter((name): name is string => Boolean(name))
+        )
+      ).sort(),
+    [eligibleOrders]
+  );
+
+  const selectedOrders = filteredOrders.filter((o) =>
     selectedIds.includes(o.id)
   );
   const totalSelected = selectedOrders.reduce(
@@ -50,6 +71,7 @@ const PayrollSystem: React.FC<PayrollSystemProps> = ({ orders, onMarkPaid }) => 
     try {
       await onMarkPaid(selectedIds, new Date().toISOString());
       setSelectedIds([]);
+      setWorkerFilter("");
     } catch (error) {
       console.error("Error processing payroll:", error);
       alert("Failed to process payroll. Please try again.");
@@ -95,17 +117,33 @@ const PayrollSystem: React.FC<PayrollSystemProps> = ({ orders, onMarkPaid }) => 
             </p>
           </div>
           <div className="flex items-center gap-3">
+            <select
+              value={workerFilter}
+              onChange={(e) => setWorkerFilter(e.target.value)}
+              className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+            >
+              <option value="">All Workers</option>
+              {uniqueWorkers.map((worker) => (
+                <option key={worker} value={worker}>
+                  {worker}
+                </option>
+              ))}
+            </select>
             <button
               onClick={() =>
                 setSelectedIds(
-                  selectedIds.length === eligibleOrders.length
+                  filteredOrders.every((o) => selectedIds.includes(o.id)) &&
+                  filteredOrders.length > 0
                     ? []
-                    : eligibleOrders.map((o) => o.id)
+                    : Array.from(
+                        new Set([...selectedIds, ...filteredOrders.map((o) => o.id)])
+                      )
                 )
               }
               className="px-4 py-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors text-sm font-medium"
             >
-              {selectedIds.length === eligibleOrders.length
+              {filteredOrders.length > 0 &&
+              filteredOrders.every((o) => selectedIds.includes(o.id))
                 ? "Deselect All"
                 : "Select All"}
             </button>
@@ -146,12 +184,22 @@ const PayrollSystem: React.FC<PayrollSystemProps> = ({ orders, onMarkPaid }) => 
               <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase border-b dark:border-gray-700 w-12">
                 <input
                   type="checkbox"
-                  checked={selectedIds.length === eligibleOrders.length}
+                  checked={
+                    filteredOrders.length > 0 &&
+                    filteredOrders.every((o) => selectedIds.includes(o.id))
+                  }
                   onChange={() =>
                     setSelectedIds(
-                      selectedIds.length === eligibleOrders.length
-                        ? []
-                        : eligibleOrders.map((o) => o.id)
+                      filteredOrders.every((o) => selectedIds.includes(o.id))
+                        ? selectedIds.filter(
+                            (id) => !filteredOrders.some((o) => o.id === id)
+                          )
+                        : Array.from(
+                            new Set([
+                              ...selectedIds,
+                              ...filteredOrders.map((o) => o.id),
+                            ])
+                          )
                     )
                   }
                   className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
@@ -178,7 +226,14 @@ const PayrollSystem: React.FC<PayrollSystemProps> = ({ orders, onMarkPaid }) => 
             </tr>
           </thead>
           <tbody>
-            {eligibleOrders.map((order) => (
+            {filteredOrders.length === 0 ? (
+              <tr>
+                <td colSpan={7} className="px-4 py-8 text-center text-gray-500 dark:text-gray-400">
+                  No orders found matching your filters
+                </td>
+              </tr>
+            ) : (
+            filteredOrders.map((order) => (
               <tr
                 key={order.id}
                 className={`transition-colors ${
@@ -222,7 +277,8 @@ const PayrollSystem: React.FC<PayrollSystemProps> = ({ orders, onMarkPaid }) => 
                   )}
                 </td>
               </tr>
-            ))}
+            ))
+            )}
           </tbody>
         </table>
       </div>
